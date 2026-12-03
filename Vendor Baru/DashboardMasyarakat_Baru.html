@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Masyarakat - Vendor Baru</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+  body { background: #f8fafc; color: #0f172a; }
+  .topbar { background: #0f172a; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .topbar h1 { font-size: 16px; font-weight: 700; }
+  .btn-logout { background: #ef4444; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+  .container { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 20px; }
+  .card h2 { font-size: 18px; margin-bottom: 16px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+  .row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; }
+  .row:last-child { border-bottom: none; }
+  .label { color: #64748b; font-weight: 500; }
+  .value { font-weight: 600; color: #0f172a; }
+  .btn-ai { display: block; width: 100%; text-align: center; background: #10b981; color: #fff; padding: 14px; border-radius: 8px; text-decoration: none; font-weight: 700; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>Portal Masyarakat (Vendor Baru)</h1>
+  <button class="btn-logout" onclick="logout()">Keluar</button>
+</div>
+<div class="container">
+  <div class="card">
+    <h2>Profil Anda</h2>
+    <div class="row"><span class="label">NIK</span><span class="value" id="v-nik">-</span></div>
+    <div class="row"><span class="label">Nama Lengkap</span><span class="value" id="v-nama">-</span></div>
+    <div class="row"><span class="label">Alamat</span><span class="value" id="v-alamat">-</span></div>
+    <div class="row"><span class="label">Status Verifikasi</span><span class="value" id="v-verif" style="color: #10b981;">Terverifikasi</span></div>
+  </div>
+  <div class="card">
+    <h2>Riwayat Pengajuan Surat</h2>
+    <div id="riwayat-list">
+      <p style="text-align: center; color: #64748b; font-size: 14px;">Memuat data...</p>
+    </div>
+  </div>
+  <a href="AsistenAI_Baru.html" class="btn-ai">🤖 Tanya Asisten AI (Ringan)</a>
+</div>
+<script>
+  var nik = sessionStorage.getItem('_u_baru');
+  if (!nik) { window.location.replace('Masyarakat_Baru.html'); }
+  document.getElementById('v-nik').textContent = nik;
+
+  // Tarik data dari database hasil migrasi (localStorage)
+  var db = JSON.parse(localStorage.getItem('db_warga_baru')) || [];
+  var user = db.find(w => w.nik === nik);
+  
+  if (user) {
+    document.getElementById('v-nama').textContent = user.nama;
+    document.getElementById('v-alamat').textContent = user.alamat;
+    
+    var list = document.getElementById('riwayat-list');
+    list.innerHTML = '';
+    if (user.riwayat && user.riwayat.length > 0) {
+      user.riwayat.forEach(r => {
+        list.innerHTML += `<div class="row"><span class="label">${r.surat}</span><span class="value">${r.status}</span></div>`;
+      });
+    } else {
+      list.innerHTML = '<p style="text-align: center; color: #64748b; font-size: 14px;">Belum ada pengajuan surat.</p>';
+    }
+  } else {
+    document.getElementById('v-nama').textContent = "Data Belum Dimigrasi";
+    document.getElementById('v-alamat').textContent = "Silakan hubungi pegawai.";
+  }
+
+  function logout() { sessionStorage.clear(); window.location.replace('Masyarakat_Baru.html'); }
+</script>
+</body>
+</html>

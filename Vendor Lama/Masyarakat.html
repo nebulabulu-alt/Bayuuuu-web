@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Masyarakat - Pelayanan Publik</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); padding: 20px; }
+  .login-box { background: #fff; padding: 40px 35px; border-radius: 14px; box-shadow: 0 15px 40px rgba(0,0,0,0.3); width: 100%; max-width: 400px; }
+  .logo { text-align: center; margin-bottom: 25px; }
+  .logo .icon { width: 60px; height: 60px; background: linear-gradient(135deg, #1e3c72, #2a5298); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 30px; color: #fff; margin-bottom: 10px; }
+  .logo h1 { font-size: 20px; color: #1e3c72; }
+  .logo p { font-size: 13px; color: #777; margin-top: 4px; }
+  .badge { display: inline-block; background: #e8eefb; color: #1e3c72; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-top: 8px; letter-spacing: 0.5px; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 13px; color: #444; margin-bottom: 6px; font-weight: 600; }
+  .form-group input { width: 100%; padding: 12px 14px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 14px; transition: 0.2s; }
+  .form-group input:focus { border-color: #2a5298; outline: none; box-shadow: 0 0 0 3px rgba(42,82,152,0.15); }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 46px; }
+  .toggle-pw { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); background: transparent; border: none; cursor: pointer; font-size: 18px; line-height: 1; padding: 6px 8px; border-radius: 6px; color: #666; transition: background 0.15s; }
+  .toggle-pw:hover { background: #f0f2f5; }
+  .btn-login { width: 100%; padding: 13px; background: linear-gradient(135deg, #1e3c72, #2a5298); color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: 5px; }
+  .btn-login:hover { transform: translateY(-1px); box-shadow: 0 6px 15px rgba(30,60,114,0.4); }
+  .btn-pegawai { display: block; width: 100%; margin-top: 12px; padding: 12px; background: #fff; color: #0f5132; border: 1.5px solid #0f5132; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; text-align: center; transition: 0.2s; cursor: pointer; }
+  .btn-pegawai:hover { background: #e8f5ee; transform: translateY(-1px); box-shadow: 0 6px 15px rgba(15,81,50,0.15); }
+  .divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px 0; color: #aaa; font-size: 12px; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #eee; }
+  .error { color: #e74c3c; font-size: 13px; margin-top: 12px; text-align: center; min-height: 18px; }
+  .footer-note { text-align: center; font-size: 11px; color: #999; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="login-box">
+  <div class="logo">
+    <div class="icon">🏛️</div>
+    <h1>Pelayanan Masyarakat</h1>
+    <p>Masuk dengan NIK Anda</p>
+    <span class="badge">PORTAL MASYARAKAT</span>
+  </div>
+  <form id="loginForm" autocomplete="off">
+    <div class="form-group">
+      <label for="nik">NIK (16 Digit)</label>
+      <input type="text" id="nik" maxlength="16" inputmode="numeric" placeholder="Masukkan NIK Anda" required>
+    </div>
+    <div class="form-group">
+      <label for="password">Kata Sandi</label>
+      <div class="pw-wrap">
+        <input type="password" id="password" placeholder="Masukkan kata sandi" required>
+        <button type="button" class="toggle-pw" id="togglePw">👁️</button>
+      </div>
+    </div>
+    <button type="submit" class="btn-login">Masuk sebagai Masyarakat</button>
+    <div class="error" id="errorMsg"></div>
+  </form>
+  <div class="divider">atau</div>
+  <a href="Pegawai.html" class="btn-pegawai">👤 Login sebagai Pegawai →</a>
+  <div class="footer-note">© 2026 Pelayanan Publik — Demo</div>
+</div>
+<script>
+(function() {
+  var _0xcred = [
+    "MzUxNzIwOTQ1NjEyMDAwMQ==", "MzUxNzIwOTQ1NjEyMDAwMg==", "MzUxNzIwOTQ1NjEyMDAwMw==",
+    "MzUxNzIwOTQ1NjEyMDAwNA==", "MzUxNzIwOTQ1NjEyMDAwNQ=="
+  ];
+  var _0xpw = "cHJvamVrcGlrMjAyNg==";
+  function _0xdec(s) { return atob(s); }
+
+  document.getElementById('nik').addEventListener('input', function() {
+    this.value = this.value.replace(/\D/g, '');
+  });
+
+  var pwInput = document.getElementById('password');
+  var toggleBtn = document.getElementById('togglePw');
+  toggleBtn.addEventListener('click', function() {
+    if (pwInput.type === 'password') {
+      pwInput.type = 'text'; toggleBtn.textContent = '🙈';
+    } else {
+      pwInput.type = 'password'; toggleBtn.textContent = '👁️';
+    }
+    pwInput.focus();
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var nik = document.getElementById('nik').value.trim();
+    var pw  = pwInput.value;
+    var err = document.getElementById('errorMsg');
+
+    if (nik.length !== 16) { err.textContent = "NIK harus 16 digit."; return; }
+    var validNik = _0xcred.some(function(c) { return _0xdec(c) === nik; });
+    var validPw  = (pw === _0xdec(_0xpw));
+
+    if (validNik && validPw) {
+      err.style.color = "#27ae60";
+      err.textContent = "Login berhasil! Mengalihkan...";
+      sessionStorage.setItem('_u', nik);
+      sessionStorage.setItem('_role', 'masyarakat');
+      setTimeout(function() { window.location.href = 'DashboardMasyarakat.html'; }, 800);
+    } else {
+      err.style.color = "#e74c3c";
+      err.textContent = "NIK atau kata sandi salah.";
+    }
+  });
+})();
+</script>
+</body>
+</html>

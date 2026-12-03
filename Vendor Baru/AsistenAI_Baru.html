@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asisten AI - Vendor Baru</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+  body { height: 100vh; display: flex; flex-direction: column; background: #f8fafc; }
+  .topbar { background: #0f172a; color: #fff; padding: 16px 20px; display: flex; align-items: center; gap: 14px; }
+  .btn-back { background: rgba(255,255,255,0.1); border: none; color: #fff; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 18px; }
+  .title h1 { font-size: 15px; font-weight: 700; }
+  .title p { font-size: 12px; color: #94a3b8; }
+  .status { margin-left: auto; font-size: 11px; font-weight: 700; background: #10b981; padding: 4px 10px; border-radius: 20px; }
+  .chat-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .msg { display: flex; gap: 10px; max-width: 80%; }
+  .msg.ai { align-self: flex-start; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; background: #e2e8f0; }
+  .msg.user .avatar { background: #0f172a; color: #fff; }
+  .bubble { padding: 12px 16px; border-radius: 12px; font-size: 13.5px; line-height: 1.6; background: #fff; border: 1px solid #e2e8f0; }
+  .msg.user .bubble { background: #0f172a; color: #fff; border: none; }
+  .input-area { background: #fff; padding: 16px 20px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; }
+  .input-area input { flex: 1; padding: 12px 16px; border: 1.5px solid #e2e8f0; border-radius: 8px; outline: none; font-size: 14px; }
+  .input-area input:focus { border-color: #0f172a; }
+  .input-area button { width: 46px; background: #0f172a; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="btn-back" onclick="window.location.href='DashboardMasyarakat_Baru.html'">←</button>
+  <div class="title">
+    <h1>Asisten Virtual</h1>
+    <p>AI Distilasi • 0 MB Model</p>
+  </div>
+  <div class="status">Instan</div>
+</div>
+<div class="chat-container" id="chatContainer">
+  <div class="msg ai">
+    <div class="avatar">🤖</div>
+    <div class="bubble">Halo! Saya Asisten AI di Sistem Vendor Baru. Saya berjalan sepenuhnya di HTML Anda tanpa mengunduh model besar. Ada yang bisa saya bantu?</div>
+  </div>
+</div>
+<div class="input-area">
+  <input type="text" id="chatInput" placeholder="Ketik pertanyaan administrasi...">
+  <button onclick="sendMessage()">➤</button>
+</div>
+<script>
+  const kbAI = [
+    { keywords: ["sktm", "tidak mampu", "beasiswa"], jawaban: "Syarat SKTM: 1) Fotokopi KTP & KK, 2) Surat Pengantar RT/RW, 3) Bukti pendukung. Proses 2 hari, gratis." },
+    { keywords: ["domisili", "tinggal", "alamat"], jawaban: "Syarat Domisili: 1) Fotokopi KTP & KK, 2) Surat Pengantar RT/RW. Proses 1-2 hari, gratis." },
+    { keywords: ["ktp", "e-ktp", "sidik jari"], jawaban: "Syarat KTP: 1) Usia 17+, 2) Fotokopi KK, 3) Akta Kelahiran, 4) Pengantar RT/RW. Perekaman di Disdukcapil." },
+    { keywords: ["kk", "kartu keluarga"], jawaban: "Syarat KK: 1) KK lama, 2) Akta Nikah/Kelahiran, 3) Pengantar RT/RW, 4) Surat Pindah (jika ada)." },
+    { keywords: ["sku", "usaha", "dagang"], jawaban: "Syarat SKU: 1) KTP & KK, 2) Pengantar RT/RW, 3) Surat pernyataan usaha, 4) Foto tempat usaha." },
+    { keywords: ["jam", "buka", "tutup"], jawaban: "Jam operasional: Senin - Jumat, 08.00 - 15.00 WIB." }
+  ];
+
+  function cariJawaban(text) {
+    var t = text.toLowerCase();
+    for (var i = 0; i < kbAI.length; i++) {
+      if (kbAI[i].keywords.some(k => t.includes(k))) return kbAI[i].jawaban;
+    }
+    return "Mohon maaf, pertanyaan tersebut di luar konteks administrasi desa. Silakan tanyakan seputar KTP, KK, SKTM, atau SKU.";
+  }
+
+  function sendMessage() {
+    var input = document.getElementById('chatInput');
+    var text = input.value.trim();
+    if (!text) return;
+    
+    var chat = document.getElementById('chatContainer');
+    chat.innerHTML += `<div class="msg user"><div class="avatar">👤</div><div class="bubble">${text}</div></div>`;
+    input.value = '';
+    
+    // Proses Instan
+    var jawaban = cariJawaban(text);
+    setTimeout(() => {
+      chat.innerHTML += `<div class="msg ai"><div class="avatar">🤖</div><div class="bubble">${jawaban}</div></div>`;
+      chat.scrollTop = chat.scrollHeight;
+    }, 300);
+  }
+  
+  document.getElementById('chatInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') sendMessage();
+  });
+</script>
+</body>
+</html>

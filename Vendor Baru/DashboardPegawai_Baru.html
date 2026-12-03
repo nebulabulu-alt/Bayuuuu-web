@@ -1,0 +1,1093 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Pegawai - Vendor Baru</title>
+
+<!-- SQL.js untuk membaca database SQLite -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+}
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+/* TOPBAR */
+.topbar {
+  background: #0f172a;
+  color: #fff;
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.topbar h1 {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge-role {
+  background: #10b981;
+  color: #fff;
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.btn-logout {
+  background: #ef4444;
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.btn-logout:hover {
+  background: #dc2626;
+}
+
+/* CONTAINER */
+.container {
+  max-width: 1200px;
+  margin: 30px auto;
+  padding: 0 20px;
+}
+
+/* PANEL MIGRASI */
+.migrasi-panel {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 24px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.migrasi-panel h3 {
+  color: #166534;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.migrasi-panel p {
+  color: #15803d;
+  font-size: 13px;
+}
+
+.btn-migrasi {
+  background: #10b981;
+  color: #fff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.btn-migrasi:hover {
+  background: #059669;
+  transform: translateY(-1px);
+}
+
+/* STATISTIK */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.stat-card h3 {
+  font-size: 28px;
+  margin-bottom: 4px;
+  font-weight: 800;
+}
+
+.stat-card p {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* CARD TABEL */
+.card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+  margin-bottom: 20px;
+}
+
+.card h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+  border-bottom: 2px solid #f1f5f9;
+  padding-bottom: 10px;
+  color: #0f172a;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+th {
+  background: #f8fafc;
+  color: #475569;
+  text-align: left;
+  padding: 12px;
+  border-bottom: 2px solid #e2e8f0;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #334155;
+}
+
+tr:hover td {
+  background: #f8fafc;
+}
+
+/* BADGES */
+.badge-ok {
+  background: #dcfce7;
+  color: #166534;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-block;
+}
+
+.badge-warn {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-block;
+}
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #0f172a;
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+  opacity: 0;
+  transition: 0.3s;
+  z-index: 200;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  font-size: 14px;
+  max-width: 90%;
+  text-align: center;
+}
+
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    padding: 14px;
+  }
+
+  .container {
+    padding: 0 12px;
+  }
+
+  .card {
+    padding: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+
+  <h1>
+    Dashboard Pegawai
+    <span class="badge-role">VENDOR BARU</span>
+  </h1>
+
+  <button class="btn-logout" onclick="logout()">
+    Keluar
+  </button>
+
+</div>
+
+
+<!-- KONTEN UTAMA -->
+<div class="container">
+
+  <!-- PANEL MIGRASI -->
+  <div class="migrasi-panel">
+
+    <div>
+      <h3>🚀 Tarik Data dari Vendor Lama</h3>
+
+      <p>
+        Impor database SQLite atau file JSON
+        untuk memindahkan data ke sistem baru.
+      </p>
+    </div>
+
+    <div>
+
+      <input
+        type="file"
+        id="fileInput"
+        accept=".json,.sqlite,.db"
+        style="display:none;"
+        onchange="importData(event)"
+      >
+
+      <button
+        class="btn-migrasi"
+        onclick="document.getElementById('fileInput').click()"
+      >
+        📥 Impor SQLite / JSON
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- STATISTIK -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <h3 id="statTotal" style="color:#0f172a;">0</h3>
+      <p>Total Data Warga</p>
+    </div>
+
+    <div class="stat-card">
+      <h3 id="statVerif" style="color:#10b981;">0</h3>
+      <p>Data Terverifikasi</p>
+    </div>
+
+    <div class="stat-card">
+      <h3 id="statSurat" style="color:#f59e0b;">0</h3>
+      <p>Surat Selesai</p>
+    </div>
+
+  </div>
+
+
+  <!-- TABEL DATA -->
+  <div class="card">
+
+    <div style="
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:16px;
+      flex-wrap:wrap;
+      gap:10px;
+    ">
+
+      <h2 style="margin-bottom:0;">
+        Data Warga Hasil Migrasi
+      </h2>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+
+        <button
+          onclick="exportData()"
+          style="
+            background:#0f172a;
+            color:#fff;
+            border:none;
+            padding:10px 18px;
+            border-radius:6px;
+            font-weight:600;
+            cursor:pointer;
+            font-size:13px;
+          "
+        >
+          ⬇ Ekspor Data (CSV)
+        </button>
+
+        <button
+          onclick="resetData()"
+          style="
+            background:#ef4444;
+            color:#fff;
+            border:none;
+            padding:10px 18px;
+            border-radius:6px;
+            font-weight:600;
+            cursor:pointer;
+            font-size:13px;
+          "
+        >
+          🗑 Kosongkan Data
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <div class="table-wrap">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>NIK</th>
+            <th>Nama Lengkap</th>
+            <th>Alamat</th>
+            <th>Verifikasi</th>
+            <th>Status Surat</th>
+          </tr>
+        </thead>
+
+        <tbody id="tableBody">
+
+          <tr>
+            <td colspan="6"
+                style="text-align:center;padding:20px;color:#64748b;">
+              Belum ada data. Silakan impor database SQLite atau JSON.
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- NOTIFIKASI -->
+<div class="toast" id="toast">
+  Berhasil!
+</div>
+
+
+<script>
+
+// ==========================================
+// 1. PROTEKSI HALAMAN
+// ==========================================
+
+if (sessionStorage.getItem('_role_baru') !== 'pegawai') {
+
+  window.location.replace('Pegawai_Baru.html');
+
+}
+
+
+// ==========================================
+// 2. VARIABEL DATABASE
+// ==========================================
+
+var dbWarga = [];
+
+
+// ==========================================
+// 3. INISIALISASI HALAMAN
+// ==========================================
+
+window.addEventListener('DOMContentLoaded', function() {
+
+  loadData();
+
+});
+
+
+// ==========================================
+// 4. ESCAPE HTML
+// Mencegah input data menjadi HTML aktif
+// ==========================================
+
+function escapeHTML(value) {
+
+  return String(value ?? '').replace(/[&<>"']/g, function(char) {
+
+    const entities = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    };
+
+    return entities[char];
+
+  });
+
+}
+
+
+// ==========================================
+// 5. LOAD DATA DARI LOCAL STORAGE
+// ==========================================
+
+function loadData() {
+
+  try {
+
+    var saved = localStorage.getItem('db_warga_baru');
+
+    if (saved) {
+
+      var parsed = JSON.parse(saved);
+
+      if (!Array.isArray(parsed)) {
+        throw new Error("Format penyimpanan tidak valid.");
+      }
+
+      dbWarga = parsed;
+
+    }
+
+    renderTable();
+
+  } catch (error) {
+
+    console.error(error);
+
+    dbWarga = [];
+
+    showToast(
+      "Gagal membaca penyimpanan lokal.",
+      "#ef4444"
+    );
+
+    renderTable();
+
+  }
+
+}
+
+
+// ==========================================
+// 6. SIMPAN DATA
+// ==========================================
+
+function saveData() {
+
+  try {
+
+    localStorage.setItem(
+      'db_warga_baru',
+      JSON.stringify(dbWarga)
+    );
+
+    return true;
+
+  } catch (error) {
+
+    console.error(error);
+
+    showToast(
+      "Penyimpanan gagal atau kapasitas penuh.",
+      "#ef4444"
+    );
+
+    return false;
+
+  }
+
+}
+
+
+// ==========================================
+// 7. IMPOR DATA SQLITE DAN JSON
+// ==========================================
+
+async function importData(event) {
+
+  var file = event.target.files[0];
+
+  if (!file) return;
+
+  var extension = file.name.split('.').pop().toLowerCase();
+
+  try {
+
+    showToast(
+      "Sedang membaca database...",
+      "#0f172a"
+    );
+
+    var hasilData = [];
+
+
+    // ======================================
+    // A. IMPOR JSON
+    // ======================================
+
+    if (extension === 'json') {
+
+      var text = await file.text();
+
+      var parsedData = JSON.parse(text);
+
+      // JSON berbentuk array
+      if (Array.isArray(parsedData)) {
+
+        hasilData = parsedData;
+
+      }
+
+      // JSON berbentuk object dengan tabel warga
+      else if (Array.isArray(parsedData.warga)) {
+
+        hasilData = parsedData.warga;
+
+      }
+
+      else {
+
+        throw new Error(
+          "Struktur JSON tidak valid."
+        );
+
+      }
+
+    }
+
+
+    // ======================================
+    // B. IMPOR SQLITE / DB
+    // ======================================
+
+    else if (
+      extension === 'sqlite' ||
+      extension === 'db'
+    ) {
+
+      const SQL = await initSqlJs({
+
+        locateFile: file =>
+          `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${file}`
+
+      });
+
+      var buffer = await file.arrayBuffer();
+
+      var database = new SQL.Database(
+        new Uint8Array(buffer)
+      );
+
+      try {
+
+        // Periksa tabel warga
+        var result = database.exec(
+          'SELECT * FROM "warga"'
+        );
+
+        if (!result.length) {
+
+          throw new Error(
+            "Tabel warga tidak ditemukan atau kosong."
+          );
+
+        }
+
+        var columns = result[0].columns;
+        var rows = result[0].values;
+
+        // Konversi SQLite menjadi array object
+        hasilData = rows.map(function(row) {
+
+          var record = {};
+
+          columns.forEach(function(column, index) {
+
+            record[column.toLowerCase()] = row[index];
+
+          });
+
+          // Membaca kolom berdasarkan nama
+          // Fallback mengikuti struktur database lama:
+          // 0=id, 1=nik, 2=nama, 3=alamat,
+          // 4=pekerjaan, 5=verifikasi
+
+          function getValue(names, fallbackIndex) {
+
+            for (var i = 0; i < names.length; i++) {
+
+              if (record[names[i]] !== undefined) {
+
+                return record[names[i]];
+
+              }
+
+            }
+
+            return row[fallbackIndex] ?? '';
+
+          }
+
+          return {
+
+            nik: String(
+              getValue(['nik'], 1)
+            ),
+
+            nama: String(
+              getValue(['nama', 'nama_lengkap'], 2)
+            ),
+
+            alamat: String(
+              getValue(['alamat'], 3)
+            ),
+
+            pekerjaan: String(
+              getValue(['pekerjaan'], 4)
+            ),
+
+            verifikasi: String(
+              getValue(
+                ['verifikasi', 'status_verifikasi'],
+                5
+              ) || 'Pending'
+            ),
+
+            riwayat: []
+
+          };
+
+        });
+
+      } finally {
+
+        database.close();
+
+      }
+
+    }
+
+    else {
+
+      throw new Error(
+        "Format file tidak didukung. Gunakan .sqlite, .db, atau .json."
+      );
+
+    }
+
+
+    // ======================================
+    // C. VALIDASI DATA
+    // ======================================
+
+    if (
+      !Array.isArray(hasilData) ||
+      hasilData.length === 0
+    ) {
+
+      throw new Error(
+        "Database tidak memiliki data warga."
+      );
+
+    }
+
+
+    // ======================================
+    // D. NORMALISASI DATA
+    // ======================================
+
+    hasilData = hasilData.map(function(w) {
+
+      return {
+
+        nik: String(w.nik ?? ''),
+        nama: String(w.nama ?? w.nama_lengkap ?? ''),
+        alamat: String(w.alamat ?? ''),
+        pekerjaan: String(w.pekerjaan ?? ''),
+
+        verifikasi: String(
+          w.verifikasi ?? w.status_verifikasi ?? 'Pending'
+        ),
+
+        riwayat: Array.isArray(w.riwayat)
+          ? w.riwayat
+          : []
+
+      };
+
+    });
+
+
+    // ======================================
+    // E. SIMPAN DATABASE BARU
+    // ======================================
+
+    var dataSebelumnya = dbWarga;
+
+    dbWarga = hasilData;
+
+    if (!saveData()) {
+
+      dbWarga = dataSebelumnya;
+
+      return;
+
+    }
+
+    renderTable();
+
+    showToast(
+      "Impor berhasil! " +
+      dbWarga.length +
+      " data warga berhasil dimuat.",
+      "#10b981"
+    );
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    showToast(
+      "Gagal mengimpor: " + error.message,
+      "#ef4444"
+    );
+
+  }
+
+  finally {
+
+    // Agar file yang sama bisa dipilih ulang
+    event.target.value = '';
+
+  }
+
+}
+
+
+// ==========================================
+// 8. RENDER TABEL
+// ==========================================
+
+function renderTable() {
+
+  var tbody = document.getElementById('tableBody');
+
+  tbody.innerHTML = '';
+
+  if (dbWarga.length === 0) {
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6"
+          style="text-align:center;padding:20px;color:#64748b;">
+          Belum ada data. Silakan impor database SQLite atau JSON.
+        </td>
+      </tr>
+    `;
+
+    document.getElementById('statTotal').textContent = 0;
+    document.getElementById('statVerif').textContent = 0;
+    document.getElementById('statSurat').textContent = 0;
+
+    return;
+
+  }
+
+  var countVerif = 0;
+  var countSelesai = 0;
+
+  dbWarga.forEach(function(w, i) {
+
+    // Hitung verifikasi
+    if (w.verifikasi === 'Terverifikasi') {
+
+      countVerif++;
+
+    }
+
+    // Hitung surat selesai
+    var statusSurat = 'Belum Ada';
+
+    if (
+      Array.isArray(w.riwayat) &&
+      w.riwayat.length > 0
+    ) {
+
+      statusSurat = w.riwayat[0].status || 'Belum Ada';
+
+      if (statusSurat === 'Selesai') {
+
+        countSelesai++;
+
+      }
+
+    }
+
+    // Badge verifikasi
+    var badgeVerif =
+      w.verifikasi === 'Terverifikasi'
+      ? '<span class="badge-ok">✓ Valid</span>'
+      : '<span class="badge-warn">Pending</span>';
+
+
+    // Buat baris tabel
+    tbody.innerHTML += `
+
+      <tr>
+
+        <td>${i + 1}</td>
+
+        <td>
+          <strong>${escapeHTML(w.nik)}</strong>
+        </td>
+
+        <td>${escapeHTML(w.nama)}</td>
+
+        <td>${escapeHTML(w.alamat)}</td>
+
+        <td>${badgeVerif}</td>
+
+        <td>${escapeHTML(statusSurat)}</td>
+
+      </tr>
+
+    `;
+
+  });
+
+
+  // Update statistik
+  document.getElementById('statTotal').textContent =
+    dbWarga.length;
+
+  document.getElementById('statVerif').textContent =
+    countVerif;
+
+  document.getElementById('statSurat').textContent =
+    countSelesai;
+
+}
+
+
+// ==========================================
+// 9. EKSPOR CSV
+// ==========================================
+
+function exportData() {
+
+  if (dbWarga.length === 0) {
+
+    showToast(
+      "Tidak ada data untuk diekspor.",
+      "#ef4444"
+    );
+
+    return;
+
+  }
+
+  function csvEscape(value) {
+
+    var text = String(value ?? '');
+
+    return '"' + text.replace(/"/g, '""') + '"';
+
+  }
+
+  var csvContent = [
+    [
+      'NIK',
+      'Nama',
+      'Alamat',
+      'Pekerjaan',
+      'Verifikasi'
+    ].map(csvEscape).join(',')
+  ];
+
+  dbWarga.forEach(function(w) {
+
+    csvContent.push([
+
+      w.nik,
+      w.nama,
+      w.alamat,
+      w.pekerjaan,
+      w.verifikasi
+
+    ].map(csvEscape).join(','));
+
+  });
+
+  var blob = new Blob(
+    ['\uFEFF' + csvContent.join('\r\n')],
+    { type: 'text/csv;charset=utf-8;' }
+  );
+
+  var url = URL.createObjectURL(blob);
+
+  var link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'Data_Warga_Vendor_Baru.csv';
+
+  link.click();
+
+  URL.revokeObjectURL(url);
+
+  showToast(
+    "Data berhasil diekspor sebagai CSV!",
+    "#0f172a"
+  );
+
+}
+
+
+// ==========================================
+// 10. KOSONGKAN DATA
+// ==========================================
+
+function resetData() {
+
+  if (
+    confirm(
+      "Apakah Anda yakin ingin mengosongkan semua data migrasi?\n\n" +
+      "Aksi ini hanya menghapus data dari sistem baru."
+    )
+  ) {
+
+    localStorage.removeItem('db_warga_baru');
+
+    dbWarga = [];
+
+    renderTable();
+
+    showToast(
+      "Data berhasil dikosongkan.",
+      "#ef4444"
+    );
+
+  }
+
+}
+
+
+// ==========================================
+// 11. LOGOUT
+// ==========================================
+
+function logout() {
+
+  if (
+    confirm('Yakin ingin keluar dari sistem?')
+  ) {
+
+    sessionStorage.removeItem('_p_baru');
+
+    sessionStorage.removeItem('_role_baru');
+
+    window.location.replace(
+      'Pegawai_Baru.html'
+    );
+
+  }
+
+}
+
+
+// ==========================================
+// 12. NOTIFIKASI TOAST
+// ==========================================
+
+var toastTimer;
+
+function showToast(msg, color) {
+
+  var toast = document.getElementById('toast');
+
+  toast.textContent = msg;
+
+  toast.style.background = color || '#0f172a';
+
+  toast.classList.add('show');
+
+  clearTimeout(toastTimer);
+
+  toastTimer = setTimeout(function() {
+
+    toast.classList.remove('show');
+
+  }, 3000);
+
+}
+
+</script>
+
+</body>
+</html>

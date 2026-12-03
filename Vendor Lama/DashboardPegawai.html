@@ -1,0 +1,491 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Pegawai - SIAK Vendor Lama</title>
+
+<!-- Memuat SQL.js untuk membaca database -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+  }
+
+  body {
+    background: #f0f4f8;
+    color: #2c3e50;
+    font-size: 14px;
+  }
+
+  /* Topbar */
+  .topbar {
+    background: linear-gradient(135deg, #c0392b, #e74c3c);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .topbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .topbar .brand .logo {
+    width: 34px;
+    height: 34px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .topbar .user-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13px;
+  }
+
+  .topbar .badge-role {
+    background: #fff;
+    color: #c0392b;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+
+  /* Tombol Logout */
+  .btn-logout {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .btn-logout:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  /* Container */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  /* Alert */
+  .alert {
+    background: #f8d7da;
+    color: #721c24;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    border: 1px solid #f5c6cb;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .alert span {
+    font-size: 24px;
+  }
+
+  /* Tabel */
+  .table-wrap {
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #e1e8f0;
+    overflow-x: auto;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+  }
+
+  th {
+    background: #fdf3f2;
+    color: #c0392b;
+    text-align: left;
+    padding: 14px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    border-bottom: 2px solid #fadbd8;
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #eef2fb;
+    font-size: 13px;
+    color: #34495e;
+  }
+
+  tr:hover td {
+    background: #fafbfc;
+  }
+
+  /* Badge Status */
+  .badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-block;
+  }
+
+  .bg-ok {
+    background: #e8f5ee;
+    color: #0f5132;
+  }
+
+  .bg-warn {
+    background: #fff4e0;
+    color: #b26a00;
+  }
+
+  @media (max-width: 600px) {
+    .topbar {
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .topbar .user-area {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+
+  <div class="brand">
+    <div class="logo">🏢</div>
+    <span>SIAK - Vendor Lama</span>
+  </div>
+
+  <div class="user-area">
+
+    <span>
+      NIP: <strong>198507232010011005</strong>
+    </span>
+
+    <span class="badge-role">PENGELOLA</span>
+
+    <button class="btn-logout" onclick="logout()">
+      Keluar
+    </button>
+
+  </div>
+
+</div>
+
+<!-- KONTEN UTAMA -->
+<div class="container">
+
+  <div class="alert">
+    <span>🔒</span>
+
+    <div>
+      <strong>Sistem Tertutup (Closed Data):</strong>
+      Data warga dimuat langsung dari database SQL Server internal.
+      Akses ekspor/unduh data telah dinonaktifkan oleh penyedia layanan.
+    </div>
+  </div>
+
+  <!-- TABEL DATA -->
+  <div class="table-wrap">
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>NIK</th>
+          <th>Nama Lengkap</th>
+          <th>Alamat</th>
+          <th>Pekerjaan</th>
+          <th>Status Verifikasi</th>
+        </tr>
+      </thead>
+
+      <tbody id="tableBody">
+
+        <tr>
+          <td colspan="6"
+              style="text-align:center; padding:30px; color:#8896ab;">
+            Memuat database SQL internal...
+          </td>
+        </tr>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+<script>
+
+// ==================================================
+// 1. FUNGSI LOGOUT
+// ==================================================
+
+function logout() {
+
+  const konfirmasi = confirm(
+    'Yakin ingin keluar dari sistem Vendor Lama?'
+  );
+
+  if (konfirmasi) {
+
+    // Menghapus seluruh sesi login
+    sessionStorage.clear();
+
+    // Mengarahkan kembali ke halaman login
+    window.location.replace('./Pegawai.html');
+
+  }
+
+}
+
+
+// ==================================================
+// 2. PROTEKSI HALAMAN
+// ==================================================
+
+if (sessionStorage.getItem('_role') !== 'pegawai') {
+
+  // Jika belum login atau role tidak sesuai
+  window.location.replace('./Pegawai.html');
+
+} else {
+
+  // Jika role benar, jalankan database
+  initDB();
+
+}
+
+
+// ==================================================
+// 3. VARIABEL DATABASE
+// ==================================================
+
+let db = null;
+
+
+// ==================================================
+// 4. INISIALISASI DATABASE SQLITE
+// ==================================================
+
+async function initDB() {
+
+  try {
+
+    // Memuat SQL.js
+    const SQL = await initSqlJs({
+
+      locateFile: file =>
+        `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${file}`
+
+    });
+
+    // Mengambil file database
+    const response = await fetch('data_kependudukan.db');
+
+    if (!response.ok) {
+
+      throw new Error(
+        'File database tidak ditemukan'
+      );
+
+    }
+
+    // Membaca file database
+    const buffer = await response.arrayBuffer();
+
+    // Membuat database SQLite
+    db = new SQL.Database(
+      new Uint8Array(buffer)
+    );
+
+    // Menampilkan data ke tabel
+    renderTable();
+
+  } catch (err) {
+
+    document.getElementById('tableBody').innerHTML = `
+      <tr>
+        <td colspan="6"
+            style="text-align:center; color:red; padding:30px;">
+
+          Gagal memuat database: ${escapeHTML(err.message)}
+
+          <br><br>
+
+          Pastikan Anda menjalankan ini menggunakan
+          Live Server di VS Code, dan file
+          <b>data_kependudukan.db</b> ada di folder yang sama.
+
+        </td>
+      </tr>
+    `;
+
+  }
+
+}
+
+
+// ==================================================
+// 5. FUNGSI MENGAMANKAN OUTPUT HTML
+// ==================================================
+
+function escapeHTML(value) {
+
+  return String(value ?? '').replace(
+    /[&<>"']/g,
+    function(char) {
+
+      const entities = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      };
+
+      return entities[char];
+
+    }
+  );
+
+}
+
+
+// ==================================================
+// 6. RENDER TABEL DARI DATABASE SQL
+// ==================================================
+
+function renderTable() {
+
+  try {
+
+    // Mengambil seluruh data dari tabel warga
+    const res = db.exec(
+      "SELECT * FROM warga"
+    );
+
+    // Jika tabel kosong
+    if (res.length === 0) {
+
+      document.getElementById('tableBody').innerHTML = `
+        <tr>
+          <td colspan="6"
+              style="text-align:center; padding:30px;">
+            Tidak ada data warga.
+          </td>
+        </tr>
+      `;
+
+      return;
+
+    }
+
+    // Mengambil isi baris database
+    const values = res[0].values;
+
+    let html = '';
+
+    values.forEach((row, index) => {
+
+      // Mapping index SQL:
+      // 0 = id
+      // 1 = nik
+      // 2 = nama
+      // 3 = alamat
+      // 4 = pekerjaan
+      // 5 = verifikasi
+
+      let badge = row[5] === 'Terverifikasi'
+
+        ? '<span class="badge bg-ok">✓ Terverifikasi</span>'
+
+        : '<span class="badge bg-warn">⏳ Pending</span>';
+
+      html += `
+        <tr>
+
+          <td>${index + 1}</td>
+
+          <td>
+            <strong>${escapeHTML(row[1])}</strong>
+          </td>
+
+          <td>${escapeHTML(row[2])}</td>
+
+          <td>${escapeHTML(row[3])}</td>
+
+          <td>${escapeHTML(row[4])}</td>
+
+          <td>${badge}</td>
+
+        </tr>
+      `;
+
+    });
+
+    // Memasukkan hasil ke dalam tabel
+    document.getElementById('tableBody').innerHTML = html;
+
+  } catch (err) {
+
+    document.getElementById('tableBody').innerHTML = `
+      <tr>
+        <td colspan="6"
+            style="text-align:center; color:red; padding:30px;">
+          Gagal membaca tabel warga:
+          ${escapeHTML(err.message)}
+        </td>
+      </tr>
+    `;
+
+  }
+
+}
+
+</script>
+
+</body>
+</html>

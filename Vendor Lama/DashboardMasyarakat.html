@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Masyarakat - Vendor Lama</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { min-height: 100vh; background: #f4f6fa; color: #2c3e50; }
+  .topbar { background: linear-gradient(135deg, #1e3c72, #2a5298); color: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 50; }
+  .topbar .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+  .topbar .brand .logo { width: 34px; height: 34px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .topbar .user-area { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+  .topbar .user-area .avatar { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #1e3c72; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .btn-logout { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+  .btn-logout:hover { background: rgba(255,255,255,0.3); }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+  .welcome { margin-bottom: 22px; }
+  .welcome h1 { font-size: 22px; color: #1e3c72; }
+  .welcome p { font-size: 14px; color: #6b7a90; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 4px 16px rgba(30,60,114,0.08); border: 1px solid #e8eefb; }
+  .card h2 { font-size: 15px; color: #1e3c72; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #eef2fb; padding-bottom: 10px; }
+  .ktp { background: linear-gradient(135deg, #eaf1ff, #d6e3ff); border: 2px solid #b9cdf0; border-radius: 10px; padding: 16px 18px; position: relative; overflow: hidden; }
+  .ktp::before { content: 'PROVINSI JAWA TIMUR'; display: block; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #1e3c72; margin-bottom: 2px; }
+  .ktp .kab { text-align: center; font-size: 13px; font-weight: 800; color: #1e3c72; letter-spacing: 0.5px; border-bottom: 1.5px solid #1e3c72; padding-bottom: 6px; margin-bottom: 10px; }
+  .ktp-row { display: flex; font-size: 12.5px; line-height: 1.9; }
+  .ktp-row .lbl { width: 110px; flex-shrink: 0; color: #34495e; font-weight: 700; text-transform: uppercase; font-size: 11px; padding-top: 2px; }
+  .ktp-row .val { color: #1a2533; font-weight: 600; }
+  .ktp .nik-val { font-size: 18px; font-weight: 800; letter-spacing: 2px; color: #0f5132; margin: 6px 0; }
+  .ktp .foto { position: absolute; top: 60px; right: 18px; width: 64px; height: 82px; background: #c9d6ea; border: 2px solid #8fa8cc; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #5a7397; }
+  .data-list { display: flex; flex-direction: column; gap: 0; }
+  .data-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed #e3e9f4; font-size: 13.5px; }
+  .data-item:last-child { border-bottom: none; }
+  .data-item .k { color: #6b7a90; }
+  .data-item .v { color: #1a2533; font-weight: 600; text-align: right; }
+  .badge-ok { display: inline-block; background: #e8f5ee; color: #0f5132; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
+  .status-section { margin-top: 28px; }
+  .status-section h2 { font-size: 18px; color: #1e3c72; margin-bottom: 14px; }
+  .status-table { width: 100%; background: #fff; border-radius: 12px; border: 1px solid #e8eefb; overflow: hidden; border-collapse: collapse; font-size: 13px; }
+  .status-table th { background: #eef2fb; color: #1e3c72; text-align: left; padding: 12px 14px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .status-table td { padding: 12px 14px; border-top: 1px solid #eef2fb; color: #34495e; }
+  .status-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .pill-done { background: #e8f5ee; color: #0f5132; }
+  .pill-proc { background: #fff4e0; color: #b26a00; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><div class="logo">🏛️</div><span>Pelayanan Masyarakat</span></div>
+  <div class="user-area">
+    <span id="topbarUser">Memuat...</span>
+    <div class="avatar" id="topbarAvatar">?</div>
+    <button class="btn-logout" id="btnLogout">Keluar</button>
+  </div>
+</div>
+
+<div class="container" id="mainContainer" style="display:none;">
+  <div class="welcome">
+    <h1>Dashboard Masyarakat</h1>
+    <p>Selamat datang! Berikut data kependudukan Anda yang tersimpan di sistem.</p>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>🪪 Kartu Tanda Penduduk (KTP)</h2>
+      <div class="ktp">
+        <div class="kab">KABUPATEN SIDOARJO</div>
+        <div class="ktp-row"><div class="lbl">NIK</div></div>
+        <div class="nik-val" id="ktpNik">-</div>
+        <div class="ktp-row"><div class="lbl">Nama</div><div class="val" id="ktpNama">-</div></div>
+        <div class="ktp-row"><div class="lbl">Pekerjaan</div><div class="val" id="ktpPekerjaan">-</div></div>
+        <div class="ktp-row"><div class="lbl">Alamat</div><div class="val" id="ktpAlamat">-</div></div>
+        <div class="ktp-row"><div class="lbl">Verifikasi</div><div class="val" id="ktpVerif">-</div></div>
+        <div class="ktp-row"><div class="lbl">Berlaku</div><div class="val">SEUMUR HIDUP</div></div>
+        <div class="foto">👤</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📋 Status Layanan</h2>
+      <div class="data-list">
+        <div class="data-item"><span class="k">Status Akun</span><span class="v" style="color:#0f5132;">Aktif <span class="badge-ok">✓ Valid</span></span></div>
+        <div class="data-item"><span class="k">Database Server</span><span class="v">Terhubung (SQL)</span></div>
+        <div class="data-item"><span class="k">Terakhir Update</span><span class="v">Hari ini</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-section">
+    <h2>Riwayat Pengajuan Surat</h2>
+    <table class="status-table">
+      <thead><tr><th>No</th><th>Jenis Surat</th><th>Status</th></tr></thead>
+      <tbody id="statusBody">
+        <tr><td colspan="3" style="text-align:center; color:#8896ab; padding:20px;">Memuat data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function() {
+  var role = sessionStorage.getItem('_role');
+  var nik  = sessionStorage.getItem('_u');
+  if (role !== 'masyarakat' || !nik) {
+    window.location.replace('Masyarakat.html');
+    return;
+  }
+  document.getElementById('topbarUser').textContent = 'NIK: ' + nik;
+
+  async function loadData() {
+    try {
+      const SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${f}` });
+      
+      // Fallback nama file
+      let res = await fetch('data_kependudukan.db');
+      if (!res.ok) res = await fetch('data_kependudukan');
+      if (!res.ok) throw new Error("Database tidak ditemukan");
+
+      const buf = await res.arrayBuffer();
+      const db = new SQL.Database(new Uint8Array(buf));
+
+      // 1. Ambil Data Profil
+      var qWarga = db.exec(`SELECT * FROM warga WHERE nik = '${nik}'`);
+      if (qWarga.length === 0 || qWarga[0].values.length === 0) {
+        alert("NIK Anda tidak terdaftar di database SQL!");
+        sessionStorage.clear();
+        window.location.replace('Masyarakat.html');
+        return;
+      }
+      
+      var w = qWarga[0].values[0];
+      document.getElementById('ktpNik').textContent = w[1];
+      document.getElementById('ktpNama').textContent = w[2];
+      document.getElementById('ktpAlamat').textContent = w[3];
+      document.getElementById('ktpPekerjaan').textContent = w[4];
+      document.getElementById('ktpVerif').textContent = w[5];
+      document.getElementById('topbarAvatar').textContent = w[2].charAt(0);
+
+      // 2. Ambil Riwayat Surat
+      var qSurat = db.exec(`SELECT * FROM surat WHERE nik = '${nik}'`);
+      var tbody = document.getElementById('statusBody');
+      tbody.innerHTML = '';
+      
+      if (qSurat.length > 0 && qSurat[0].values.length > 0) {
+        qSurat[0].values.forEach(function(row, i) {
+          let pillClass = row[3] === 'Selesai' ? 'pill-done' : 'pill-proc';
+          tbody.innerHTML += `<tr><td>${i+1}</td><td>${row[2]}</td><td><span class="status-pill ${pillClass}">${row[3]}</span></td></tr>`;
+        });
+      } else {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:20px;">Belum ada pengajuan surat.</td></tr>';
+      }
+
+      document.getElementById('mainContainer').style.display = 'block';
+    } catch (err) {
+      alert("Gagal memuat SQL: " + err.message + "\nPastikan menggunakan Live Server.");
+    }
+  }
+
+  document.getElementById('btnLogout').addEventListener('click', function() {
+    if(confirm('Keluar?')) { sessionStorage.clear(); window.location.replace('Masyarakat.html'); }
+  });
+
+  loadData();
+})();
+</script>
+</body>
+</html>

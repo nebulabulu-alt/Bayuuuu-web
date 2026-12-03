@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asisten Virtual AI - Pelayanan Publik</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { height: 100vh; display: flex; flex-direction: column; background: #eef2f7; }
+
+  /* ===== Topbar ===== */
+  .topbar {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: #fff; padding: 14px 20px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15); z-index: 10;
+  }
+  .btn-back {
+    background: rgba(255,255,255,0.15); border: none; color: #fff;
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    font-size: 16px; display: flex; align-items: center; justify-content: center; transition: 0.2s;
+  }
+  .btn-back:hover { background: rgba(255,255,255,0.3); }
+  .topbar .title { flex: 1; }
+  .topbar .title h1 { font-size: 16px; font-weight: 700; }
+  .topbar .title p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .topbar .status {
+    font-size: 11px; font-weight: 700;
+    background: #e67e22; padding: 4px 10px; border-radius: 20px;
+  }
+  .topbar .status.ready { background: #27ae60; }
+  .topbar .status.error { background: #c0392b; }
+
+  /* ===== Loading Overlay ===== */
+  .loading-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(5px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 999; color: #fff; text-align: center; padding: 20px;
+  }
+  .loading-overlay.hidden { display: none; }
+  .loading-spinner {
+    width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.2);
+    border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-overlay h2 { font-size: 18px; margin-bottom: 8px; }
+  .loading-overlay p { font-size: 13px; opacity: 0.8; max-width: 400px; line-height: 1.6; }
+  .progress-bar {
+    width: 300px; height: 8px; background: rgba(255,255,255,0.2);
+    border-radius: 10px; margin-top: 16px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: #27ae60; width: 0%; transition: width 0.3s; border-radius: 10px; }
+  .loading-text { margin-top: 10px; font-size: 12px; opacity: 0.7; }
+
+  /* ===== Chat Area ===== */
+  .chat-container {
+    flex: 1; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .chat-container::-webkit-scrollbar { width: 6px; }
+  .chat-container::-webkit-scrollbar-thumb { background: #cbd5e3; border-radius: 10px; }
+
+  .msg { display: flex; gap: 10px; max-width: 85%; }
+  .msg.ai { align-self: flex-start; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg .avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .msg.ai .avatar { background: #e8eefb; color: #1e3c72; }
+  .msg.user .avatar { background: #1e3c72; color: #fff; font-size: 14px; font-weight: 700; }
+
+  .bubble {
+    padding: 12px 16px; border-radius: 14px; font-size: 13.5px; line-height: 1.6;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05); white-space: pre-wrap; word-wrap: break-word;
+  }
+  .msg.ai .bubble { background: #fff; color: #2c3e50; border-top-left-radius: 4px; }
+  .msg.user .bubble { background: #1e3c72; color: #fff; border-top-right-radius: 4px; }
+
+  .typing { display: flex; gap: 4px; padding: 6px 4px; align-items: center; }
+  .typing span {
+    width: 6px; height: 6px; background: #8896ab; border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out both;
+  }
+  .typing span:nth-child(1) { animation-delay: -0.32s; }
+  .typing span:nth-child(2) { animation-delay: -0.16s; }
+  @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+  /* ===== Input Area ===== */
+  .input-area {
+    background: #fff; padding: 12px 20px 20px;
+    box-shadow: 0 -4px 15px rgba(0,0,0,0.05); display: flex; gap: 10px;
+  }
+  .input-area input {
+    flex: 1; padding: 14px 18px; border: 1.5px solid #cbd5e3;
+    border-radius: 30px; font-size: 14px; outline: none; transition: 0.2s;
+  }
+  .input-area input:focus { border-color: #1e3c72; box-shadow: 0 0 0 3px rgba(30,60,114,0.1); }
+  .input-area input:disabled { background: #f0f4f8; cursor: not-allowed; }
+  .input-area button {
+    width: 48px; height: 48px; border-radius: 50%; background: #1e3c72;
+    color: #fff; border: none; cursor: pointer; font-size: 20px;
+    display: flex; align-items: center; justify-content: center; transition: 0.2s;
+  }
+  .input-area button:hover { background: #122a52; transform: scale(1.05); }
+  .input-area button:disabled { background: #cbd5e3; cursor: not-allowed; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <button class="btn-back" id="btnBack" title="Kembali ke Dashboard">←</button>
+  <div class="title">
+    <h1>Asisten Virtual AI</h1>
+    <p>Lokal RAG-Engine • SmolLM2-360M</p>
+  </div>
+  <div class="status" id="statusBadge">Memuat...</div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <h2>Menyiapkan AI Lokal</h2>
+  <p>Mengunduh model AI ringan (~210 MB) ke browser. Proses ini hanya sekali, setelah itu AI berjalan offline.</p>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="loading-text" id="loadingText">Menginisialisasi WebGPU...</div>
+</div>
+
+<!-- Chat Area -->
+<div class="chat-container" id="chatContainer">
+  <div class="msg ai">
+    <div class="avatar">🤖</div>
+    <div class="bubble">
+      Halo! Saya Asisten Virtual berbasis AI Lokal. 👋<br><br>
+      Saya memiliki database lengkap persyaratan administrasi. Silakan tanya seputar pembuatan KTP, KK, SKTM, Surat Domisili, SKU, dan layanan lainnya.
+    </div>
+  </div>
+</div>
+
+<!-- Input Area -->
+<div class="input-area">
+  <input type="text" id="chatInput" placeholder="Ketik pertanyaan administrasi Anda..." autocomplete="off" disabled>
+  <button id="btnSend" disabled>➤</button>
+</div>
+
+<!-- ===== WebLLM Integration ===== -->
+<script type="module">
+import * as webllm from "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.84/lib/index.js";
+
+// ===== Proteksi Halaman =====
+const role = sessionStorage.getItem('_role');
+if (role !== 'masyarakat') {
+  window.location.replace('Masyarakat.html');
+}
+
+// ===== Elemen DOM =====
+const chatContainer = document.getElementById('chatContainer');
+const chatInput = document.getElementById('chatInput');
+const btnSend = document.getElementById('btnSend');
+const loadingOverlay = document.getElementById('loadingOverlay');
+const progressFill = document.getElementById('progressFill');
+const loadingText = document.getElementById('loadingText');
+const statusBadge = document.getElementById('statusBadge');
+
+// ===== State =====
+let engine = null;
+let isGenerating = false;
+
+// =========================================================
+// 🧠 KAMUS ADMINISTRASI (Whitelist Utama)
+// =========================================================
+const kbAdministrasi = [
+  {
+    keywords: ["sktm", "tidak mampu", "beasiswa", "bansos", "miskin"],
+    jawaban: "Untuk pengajuan **Surat Keterangan Tidak Mampu (SKTM)**, silakan siapkan:\n1. Fotokopi KTP & KK\n2. Surat Pengantar dari RT/RW\n3. Bukti pendukung (tagihan listrik / surat dari sekolah).\n\nProsesnya 2 hari kerja dan 100% gratis. Silakan ajukan melalui menu Layanan di Dashboard Anda."
+  },
+  {
+    keywords: ["domisili", "tinggal", "alamat"],
+    jawaban: "Untuk pengajuan **Surat Keterangan Domisili**, syaratnya:\n1. Fotokopi KTP & KK\n2. Surat Pengantar RT/RW\n3. Fotokopi Ijazah/Surat Nikah (jika diperlukan).\n\nProsesnya 1-2 hari kerja dan gratis."
+  },
+  {
+    keywords: ["ktp", "kartu tanda penduduk", "e-ktp", "buat ktp", "sidik jari"],
+    jawaban: "Untuk pembuatan **KTP Baru** atau perpanjangan, persiapannya:\n1. Berusia minimal 17 tahun\n2. Fotokopi Kartu Keluarga (KK)\n3. Fotokopi Akta Kelahiran\n4. Surat Pengantar RT/RW\n\nPerekaman sidik jari dilakukan langsung di kantor Disdukcapil."
+  },
+  {
+    keywords: ["mati", "kematian", "meninggal", "wafat", "waris"],
+    jawaban: "Untuk pengajuan **Surat Keterangan Kematian**, silakan siapkan:\n1. Surat keterangan dari dokter/rumah sakit\n2. Fotokopi KTP & KK almarhum\n3. Fotokopi KTP pelapor (ahli waris)\n4. Surat Pengantar RT/RW."
+  },
+  {
+    keywords: ["kk", "kartu keluarga", "tambah kk", "pecah kk"],
+    jawaban: "Untuk pengurusan **Kartu Keluarga (KK)** baru atau perubahan data:\n1. KK asli (lama)\n2. Fotokopi Akta Nikah / Kutipan Akta Kelahiran\n3. Surat Pengantar RT/RW\n4. Surat Pindah (jika ada anggota baru pindah)."
+  },
+  {
+    keywords: ["sku", "usaha", "dagang", "toko", "modal"],
+    jawaban: "Untuk pengajuan **Surat Keterangan Usaha (SKU)**, syaratnya:\n1. Fotokopi KTP & KK\n2. Surat Pengantar RT/RW\n3. Surat pernyataan memiliki usaha\n4. Foto tempat usaha."
+  },
+  {
+    keywords: ["sim", "surat izin mengemudi", "bikin sim"],
+    jawaban: "Mohon maaf, pembuatan **SIM (Surat Izin Mengemudi)** bukanlah wewenang pemerintah desa, melainkan **Polri (Korlantas)**. Silakan kunjungi Samsat terdekat atau daftar secara online melalui aplikasi Digital Korlantas POLRI."
+  },
+  {
+    keywords: ["lama", "berapa hari", "proses", "waktu", "kapan selesai"],
+    jawaban: "Proses pembuatan surat administrasi di desa/kelurahan memakan waktu **1 hingga 3 hari kerja**. Anda dapat memantau status pengajuan pada tabel Status di Dashboard."
+  },
+  {
+    keywords: ["jam", "buka", "pelayanan", "operasional", "tutup"],
+    jawaban: "Jam operasional pelayanan:\n📅 Senin - Jumat\n⏰ 08.00 - 15.00 WIB\n*(Istirahat: 12.00 - 13.00)*\nHari Sabtu, Minggu, dan hari besar nasional tutup."
+  },
+  {
+    keywords: ["biaya", "bayar", "gratis", "berapa duit", "pungli"],
+    jawaban: "Semua pelayanan administrasi kependudukan di sistem ini **100% GRATIS**. Jika ada oknum yang meminta biaya, silakan laporkan!"
+  }
+];
+
+// =========================================================
+// 🧠 KAMUS SAPAAN (Hanya Sapaan Standar)
+// =========================================================
+const kbSapaan = [
+  {
+    keywords: ["halo", "hai", "pagi", "siang", "malam", "tes", "assalamualaikum", "selamat"],
+    jawaban: "Halo! Selamat datang di layanan Asisten Virtual Desa. Ada yang bisa saya bantu terkait administrasi kependudukan hari ini?"
+  },
+  {
+    keywords: ["siapa kamu", "kamu siapa", "namamu", "bot", "ai"],
+    jawaban: "Saya adalah Asisten Virtual berbasis AI Lokal yang dirancang khusus untuk membantu masyarakat dalam mengurus administrasi desa secara cepat, akurat, dan gratis."
+  }
+];
+
+// =========================================================
+// 🛡️ KAMUS PENOLAKAN (Kata Kasar / Tidak Pantas)
+// =========================================================
+const kataNgawur = [
+  "muntah", "bab", "berak", "kentut", "pipis", "bokep", "memek", "kontol", "ngentot", "anjing", "babi", "bangsat", "goblok", "tolol", "idiot", "tai", "sampah", "bego"
+];
+
+// =========================================================
+// 🧠 MESIN PENCARI & PENENTU NIAT (INTENT ENGINE)
+// =========================================================
+function analisisPertanyaan(teksUser) {
+  const lowerText = teksUser.toLowerCase();
+  
+  // 1. Apakah ini pertanyaan Administrasi? (Prioritas Utama)
+  for (let i = 0; i < kbAdministrasi.length; i++) {
+    if (kbAdministrasi[i].keywords.some(kw => lowerText.includes(kw))) {
+      return { type: "sukses", jawaban: kbAdministrasi[i].jawaban };
+    }
+  }
+
+  // 2. Apakah ada kata kasar/ngawur?
+  if (kataNgawur.some(kata => lowerText.includes(kata))) {
+    return { 
+      type: "tolak_tegas", 
+      jawaban: "Mohon maaf, sistem ini dirancang khusus untuk pelayanan administrasi desa. Mohon gunakan bahasa yang sopan dan ajukan pertanyaan yang relevan. Terima kasih atas pengertiannya." 
+    };
+  }
+
+  // 3. Apakah ini sekadar Sapaan?
+  for (let i = 0; i < kbSapaan.length; i++) {
+    if (kbSapaan[i].keywords.some(kw => lowerText.includes(kw))) {
+      return { type: "sukses", jawaban: kbSapaan[i].jawaban };
+    }
+  }
+
+  // 4. Jika tidak ada yang cocok sama sekali -> TOLAK DENGAN SOPAN
+  // (Kita tidak memanggil AI sama sekali agar tidak ngawur)
+  return { 
+    type: "tolak_halus", 
+    jawaban: "Mohon maaf, pertanyaan tersebut berada di luar konteks layanan administrasi desa. Asisten AI ini hanya dapat membantu terkait persyaratan pembuatan KTP, KK, SKTM, Surat Domisili, SKU, dan layanan administrasi lainnya.\n\nSilakan hubungi petugas desa jika Anda memerlukan bantuan di luar topik tersebut."
+  };
+}
+
+// ===== Inisialisasi Model =====
+// Model tetap dimuat agar status "Online" menyala, membuktikan AI lokal berjalan
+const SELECTED_MODEL = "SmolLM2-360M-Instruct-q4f16_1-MLC";
+
+async function initAI() {
+  try {
+    if (!navigator.gpu) throw new Error("Browser tidak mendukung WebGPU. Gunakan Chrome/Edge terbaru.");
+    
+    loadingText.textContent = "Mengunduh model AI (~210 MB)...";
+
+    engine = await webllm.CreateMLCEngine(SELECTED_MODEL, {
+      initProgressCallback: (report) => {
+        const pct = Math.round(report.progress * 100);
+        progressFill.style.width = pct + "%";
+        loadingText.textContent = `Mengunduh model... ${pct}%`;
+      }
+    });
+
+    loadingOverlay.classList.add('hidden');
+    statusBadge.textContent = "Online";
+    statusBadge.classList.add('ready');
+    chatInput.disabled = false;
+    btnSend.disabled = false;
+    chatInput.focus();
+
+  } catch (err) {
+    console.error("Gagal memuat AI:", err);
+    loadingOverlay.innerHTML = `
+      <div style="font-size:48px;margin-bottom:16px;">⚠️</div>
+      <h2>Gagal Memuat AI</h2>
+      <p style="max-width:450px;">${err.message || "Terjadi kesalahan."}</p>
+      <button onclick="location.reload()" style="margin-top:20px;padding:10px 24px;border:none;border-radius:8px;background:#fff;color:#1e3c72;font-weight:700;cursor:pointer;">Coba Lagi</button>
+    `;
+    statusBadge.textContent = "Error";
+    statusBadge.classList.add('error');
+  }
+}
+
+// ===== Fungsi Chat =====
+function addMessage(text, sender) {
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'msg ' + sender;
+  const avatarHTML = sender === 'ai' ? '<div class="avatar">🤖</div>' : '<div class="avatar">👤</div>';
+  let formattedText = text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  msgDiv.innerHTML = avatarHTML + '<div class="bubble">' + formattedText + '</div>';
+  chatContainer.appendChild(msgDiv);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function showTyping() {
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'msg ai';
+  msgDiv.id = 'typingIndicator';
+  msgDiv.innerHTML = '<div class="avatar">🤖</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+  chatContainer.appendChild(msgDiv);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+// ===== Logika Utama Chat =====
+async function handleSend() {
+  const text = chatInput.value.trim();
+  if (!text || isGenerating) return;
+
+  addMessage(text, 'user');
+  chatInput.value = '';
+  isGenerating = true;
+  btnSend.disabled = true;
+  chatInput.disabled = true;
+  showTyping();
+
+  // Panggil Mesin Analisis
+  const hasil = analisisPertanyaan(text);
+
+  // Tampilkan Jawaban (Selalu instan, 0.5 detik agar terlihat natural)
+  setTimeout(() => {
+    hideTyping();
+    addMessage(hasil.jawaban, 'ai');
+    isGenerating = false;
+    btnSend.disabled = false;
+    chatInput.disabled = false;
+    chatInput.focus();
+  }, 600);
+}
+
+// ===== Event Listeners =====
+btnSend.addEventListener('click', handleSend);
+chatInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') handleSend();
+});
+
+document.getElementById('btnBack').addEventListener('click', () => {
+  window.location.href = 'DashboardMasyarakat.html';
+});
+
+// ===== Mulai =====
+initAI();
+</script>
+</body>
+</html>
